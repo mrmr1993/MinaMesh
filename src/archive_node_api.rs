@@ -367,6 +367,8 @@ fn iso8601_to_millis(s: &str) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+  use coinbase_mesh::models::BlockResponse;
+
   use super::{iso8601_to_millis, AnaBlock, AnaTxns, AnaUserCommand, ArchiveNodeApiArchive};
 
   fn block(height: i64, parent_hash: Option<&str>, user_commands: Vec<AnaUserCommand>) -> AnaBlock {
@@ -407,7 +409,8 @@ mod tests {
 
   #[test]
   fn a_block_links_to_its_parent_at_height_minus_one() {
-    let response = ArchiveNodeApiArchive::to_block_response(block(100, Some("3NLparent"), vec![])).unwrap();
+    let response =
+      BlockResponse::from(ArchiveNodeApiArchive::to_archive_block(block(100, Some("3NLparent"), vec![])).unwrap());
     let block = response.block.unwrap();
     assert_eq!(block.block_identifier.index, 100);
     assert_eq!(block.parent_block_identifier.index, 99);
@@ -418,7 +421,8 @@ mod tests {
   // Genesis has no parent to point at, so Rosetta wants it to link to itself.
   #[test]
   fn genesis_links_to_itself() {
-    let response = ArchiveNodeApiArchive::to_block_response(block(1, Some("3NLwhatever"), vec![])).unwrap();
+    let response =
+      BlockResponse::from(ArchiveNodeApiArchive::to_archive_block(block(1, Some("3NLwhatever"), vec![])).unwrap());
     let block = response.block.unwrap();
     assert_eq!(*block.parent_block_identifier, *block.block_identifier);
   }
@@ -426,14 +430,16 @@ mod tests {
   // A block whose parent hash is absent must not claim a parent at height-1 it cannot name.
   #[test]
   fn a_missing_parent_hash_links_to_itself() {
-    let response = ArchiveNodeApiArchive::to_block_response(block(100, None, vec![])).unwrap();
+    let response = BlockResponse::from(ArchiveNodeApiArchive::to_archive_block(block(100, None, vec![])).unwrap());
     let block = response.block.unwrap();
     assert_eq!(*block.parent_block_identifier, *block.block_identifier);
   }
 
   #[test]
   fn user_commands_become_transactions_with_operations() {
-    let response = ArchiveNodeApiArchive::to_block_response(block(100, Some("3NLparent"), vec![payment()])).unwrap();
+    let response = BlockResponse::from(
+      ArchiveNodeApiArchive::to_archive_block(block(100, Some("3NLparent"), vec![payment()])).unwrap(),
+    );
     let block = response.block.unwrap();
     assert_eq!(block.transactions.len(), 1);
     let txn = &block.transactions[0];
@@ -446,6 +452,6 @@ mod tests {
   fn an_unparseable_timestamp_is_an_error_not_a_panic() {
     let mut b = block(100, Some("3NLparent"), vec![]);
     b.date_time = "not-a-date".to_string();
-    assert!(ArchiveNodeApiArchive::to_block_response(b).is_err());
+    assert!(ArchiveNodeApiArchive::to_archive_block(b).is_err());
   }
 }

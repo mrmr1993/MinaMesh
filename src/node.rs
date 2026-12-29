@@ -498,7 +498,7 @@ impl DaemonBackend {
 
 #[cfg(test)]
 mod tests {
-  use super::{NodeUserCommand, Provenance};
+  use super::{NodeProvenance, NodeUserCommand};
   use crate::{generate_operations_user_command, UserCommandType};
 
   fn command(command_type: UserCommandType, amount: Option<u64>) -> NodeUserCommand {
@@ -556,7 +556,6 @@ mod tests {
 
   #[test]
   fn provenance_distinguishes_verified_from_trusted() {
-    assert_ne!(Provenance::Verified, Provenance::TrustedDaemon);
-    assert_ne!(Provenance::Verified, Provenance::TrustedArchive);
+    assert_ne!(NodeProvenance::Verified, NodeProvenance::Trusted);
   }
 }
